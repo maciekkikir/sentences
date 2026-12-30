@@ -7,11 +7,14 @@
 <title>Sentences</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css"></head>
 <body>
 <header><button id="state" title="Where your sentences are kept"></button><span></span><button id="undo" title="Take back the last thing you did (Ctrl+Z)">Undo</button><button id="redo" title="Do it again after all (Ctrl+Y)">Redo</button><button id="copyall" title="Copy every sentence as plain text, connected ones together">Copy all</button></header>
+<nav><button id="topic" title="Write under a book or a question, and see only that">Everything</button><button id="findbtn" title="Search your sentences">Find</button><a id="poems" href="poems.html">Poems and lyrics</a></nav>
+<div id="findrow" hidden><input id="find" type="search" placeholder="Search" aria-label="Search your sentences" autocomplete="off"></div>
 <main id="scroll"><div id="list"></div></main>
 <footer>
+<div id="daily" hidden><p><span>From before</span><q id="dailytext"></q></p><div class="acts"><button id="dconnect" title="Connect it to other sentences">Connect</button><button id="dremove" title="Remove it (Undo brings it back)">Remove</button><button id="dlater" title="Leave it, show another tomorrow">Not now</button></div></div>
 <div id="joining" hidden><p></p><button id="done" class="main">Done</button></div>
 <form id="writing"><div id="changing" hidden><span>Changing a sentence</span><button type="button" id="cancel">Cancel</button></div>
-<div id="row"><textarea id="box" rows="1" aria-label="Write a sentence" placeholder="Write a sentence"></textarea><button id="send" class="main">Send</button></div></form>
+<div id="row"><textarea id="box" rows="1" aria-label="Write a sentence" placeholder="Write a sentence"></textarea><button type="button" id="speak" hidden title="Say a sentence: click, speak, click again. Uses the speech program on this PC">Speak</button><button id="send" class="main">Send</button></div></form>
 </footer>
 <dialog id="places"><div id="placein"></div></dialog>
 <script src="qr.js"></script><script src="data.js"></script><script src="page.js"></script>

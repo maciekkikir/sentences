@@ -1,5 +1,5 @@
 // Keeps the page itself on the phone, so it opens without a connection. Holds no thoughts.
-const NAME='sentences-2',FILES=['./','style.css','data.js','page.js','qr.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','ronzino-latin-400-normal.woff2','ronzino-latin-500-normal.woff2','ronzino-extra-400-normal.woff2','ronzino-extra-500-normal.woff2'];
+const NAME='sentences-4',FILES=['./','poems.html','poems.css','poems.js','style.css','data.js','page.js','qr.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','ronzino-latin-400-normal.woff2','ronzino-latin-500-normal.woff2','ronzino-extra-400-normal.woff2','ronzino-extra-500-normal.woff2'];
 addEventListener('install',e=>{skipWaiting();e.waitUntil(caches.open(NAME).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))))});
 addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('sentences-')&&k!==NAME)await caches.delete(k);await clients.claim()})()));
 addEventListener('fetch',e=>{const u=new URL(e.request.url),base=new URL('./',location).pathname;if(e.request.method!=='GET'||u.origin!==location.origin||!u.pathname.startsWith(base))return;

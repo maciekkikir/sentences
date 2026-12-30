@@ -56,6 +56,21 @@ function groups(o){ // connected sentences together, in the order of their conne
     out.push({ids:order,at:o.cards[members.at(-1)].c})}
   return out.sort((a,b)=>a.at-b.at)}
 const plain=o=>groups(o).map(g=>g.ids.map(i=>o.cards[i].t).join('\n')).join('\n\n');
+// Names of groups (n:sentence), book or question (b:sentence), notes on connections (o:a>b). They are kept
+// apart from the sentences, as entries shaped like sentences, so an older page cannot wipe them.
+const k=(p,id)=>p+':'+id.replace(/~/g,'!'); // ~ marks a second version of an entry, sentence ids may hold it too
+const pair=(a,b)=>k('o',a<b?a+'>'+b:b+'>'+a);
+function beside(x){const m=new Map();for(const id of live(x)){const key=id.split('~')[0],t=x.cards[id].t;if(!t)continue;const l=m.get(key)||[];if(key[0]==='b'){if(!l.when||x.cards[id].u>l.when){l[0]=t;l.when=x.cards[id].u}}else if(!l.includes(t))l.push(t);m.set(key,l)} /* one book, the newer; notes and names keep both */ return new Map([...m].map(([k,l])=>[k,l.join(' / ')]))}
+const nameOf=(m,ids)=>[...new Set(ids.map(i=>m.get(k('n',i))).filter(Boolean))].join(' / ');
+const fold=t=>t.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/ł/g,'l');
+function essay(o,x,ids){const n=nameOf(beside(x),ids);return(n?n+'\n\n':'')+ids.map(i=>o.cards[i].t).join('\n')}
+function readable(o,x){const m=beside(x),out=[];
+  for(const g of groups(o)){const n=nameOf(m,g.ids),b=[...new Set(g.ids.map(i=>m.get(k('b',i))).filter(Boolean))].join(' / ');if(n||b)out.push([b&&'Under: '+b,n].filter(Boolean).join('\n')+'\n'+g.ids.map(i=>o.cards[i].t).join('\n'))}
+  for(const[a,b]of lines(o)){const t=m.get(pair(a,b));if(t)out.push(o.cards[a].t+'\n'+o.cards[b].t+'\nWhy: '+t)}
+  return out.join('\n\n')}
+// one older loose sentence for a day: the same one on every device
+const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
+function daily(o,day,start){const tied=new Set(lines(o).flat());return live(o).filter(i=>!tied.has(i)&&o.cards[i].c<start).sort((a,b)=>hash(day+a)-hash(day+b))[0]||null}
 const top=o=>[...Object.values(o.cards),...Object.values(o.links)].reduce((m,x)=>Math.max(m,parseInt(x.u.slice(0,14),10)||0),0);
-return{empty,clean,merge,text,fromOld,live,lines,groups,plain,top}})();
+return{empty,clean,merge,text,fromOld,live,lines,groups,plain,top,k,pair,beside,nameOf,fold,essay,readable,daily}})();
 if(typeof module!=='undefined')module.exports=Data;
