@@ -117,7 +117,7 @@ function draw(){
     const name=Data.nameOf(M,g.ids);if(name){const h=button(name,()=>essayBox(g.ids),'name','Rename, or copy as the start of an essay');sec.append(h)}
     for(const i of g.ids){const c=make('article',i===joining?'from':i===sel?'on':linked.has(i)&&mine?'linked':'');c.dataset.i=i;if(i===changing)c.classList.add('changed');
       const say=make('div','t',S.cards[i].t);say.tabIndex=0;say.setAttribute('role','button');c.append(say);if(q&&Data.fold(S.cards[i].t).includes(q))c.classList.add('found');
-      const under=M.get(Data.k('b',i));if(under&&under!==topic)c.append(make('div','under',under));
+      const under=M.get(Data.k('b',i));if(under&&under!==topic){const u=make('div','under'),l=bookLink(under);u.append(l?onDrive(l,under,'Open this book on the Drive'):under);c.append(u)}
       for(const[a,b]of ls){const other=a===i?b:b===i?a:null,why=other&&M.get(Data.pair(a,b)),k=g.ids.indexOf(other);if(why&&k<g.ids.indexOf(i)){const w=make('div','why',why);if(k<g.ids.indexOf(i)-1)w.prepend(make('span','',S.cards[other].t.slice(0,24)+(S.cards[other].t.length>24?'…':'')+' · '));c.append(w)}}
       if(i.includes('~')&&!S.cards[i].h.length)c.append(make('div','both','Changed on both devices at once. This is the other version.'));
       if(i===sel){const m=make('div','acts');m.append(button('Connect',()=>join(i),'main'),button('Change',()=>startChange(i)),button(g.ids.length>1?'Copy '+g.ids.length:'Copy',()=>copy(g.ids.map(n=>S.cards[n].t).join('\n'),g.ids.length>1?'Copied, all '+g.ids.length+' together':'Copied'),'',g.ids.length>1?'Copy this sentence and the ones connected to it':'Copy this sentence'),button('Remove',()=>remove(i)));
@@ -126,6 +126,10 @@ function draw(){
         m.append(button('Under',()=>topicBox(i),'','Put it under a book or a question'));c.append(m)}
       sec.append(c)}
     frag.append(sec)}
+  const hl=topic&&!joining?quotesOf(topic).filter(([,t,n])=>!q||Data.fold(t+' '+n).includes(q)):[];
+  if(hl.length){const d=make('details','quotes');d.open=hlOpen||!!q;d.ontoggle=()=>{if(!q)hlOpen=d.open};d.append(make('summary','','Highlights and notes ('+hl.length+')'));
+    for(const[p,t,n]of hl){const b=make('blockquote');b.append(make('p','',t));if(n)b.append(make('p','mine',n));b.append(button('p. '+p+' · Copy',()=>copy(t+' (p. '+p+')','Copied'),'','Copy this highlight with its page'));d.append(b)}
+    frag.prepend(d)}
   list.replaceChildren(frag);scroll.scrollTop=low?scroll.scrollHeight:y;wires(ls);
   document.body.classList.toggle('joining',!!joining);$('joining').hidden=!joining;$('writing').hidden=!!joining;$('changing').hidden=!changing;$('send').textContent=changing?'Save':'Send';
   if(joining)$('joining').firstElementChild.textContent=linked.size?'Tap another one, or tap a connected one to let it go.':'Tap what comes next.';
@@ -142,8 +146,14 @@ const keepPanel=()=>{const f=panelKeep;panelKeep=null;f?.()};
 const row=(...b)=>{const r=make('div','acts');r.append(...b);return r},shut=()=>$('places').close();
 const field=(value,label,tag='input')=>{const a=make(tag);a.value=value;a.placeholder=label;a.setAttribute('aria-label',label);if(tag==='textarea')a.rows=3;return a};
 function choose(t){topic=t;localStorage.topic=JSON.stringify(t);sel=null;shut();draw();scroll.scrollTop=scroll.scrollHeight}
+const hash=t=>{let h=2166136261;for(const c of t)h=Math.imul(h^c.charCodeAt(0),16777619);return(h>>>0).toString(36)};
+const bookLink=name=>{const c=X.cards['u:'+hash(name)];return c&&!c.d&&c.t.startsWith('https://drive.google.com/')?c.t:''};
+let hlOpen=false;
+const quoted=()=>Object.entries(X.cards).filter(([k,c])=>k.startsWith('q:')&&!c.d);
+const quotesOf=name=>{const pre='q:'+hash(name)+'-';return quoted().filter(([k])=>k.startsWith(pre)).sort(([a],[b])=>a.slice(pre.length)-b.slice(pre.length)).flatMap(([,c])=>{try{return[JSON.parse(c.t)]}catch{return[]}})};
+const onDrive=(href,text,title,cls)=>{const a=make('a',cls,text);a.href=href;a.title=title;a.target='_blank';a.rel='noopener noreferrer';a.onclick=e=>e.stopPropagation();return a};
 function topicBox(i){ // without a sentence: what to look at and write under. With one: where it belongs
-  const M=Data.beside(X),all=[...new Set([...Data.live(S).map(n=>M.get(Data.k('b',n))),topic].filter(Boolean))],now=i?M.get(Data.k('b',i))||'':topic;
+  const M=Data.beside(X),all=[...new Set([...Data.live(S).map(n=>M.get(Data.k('b',n))),topic,...Object.entries(X.cards).filter(([k,c])=>k.startsWith('l:')&&!c.d&&X.cards['q:'+k.slice(2)+'-0']).map(([,c])=>c.t)].filter(Boolean))],now=i?M.get(Data.k('b',i))||'':topic;
   const to=t=>{if(!i)return choose(t);shut();setBeside(Data.k('b',i),t)},list_=make('div','pick'),f=make('form'),a=field('','A new book or question');
   const books=Object.entries(X.cards).filter(([k,c])=>k.startsWith('l:')&&!c.d).map(([,c])=>c.t);
   const fill=()=>{const words=Data.fold(a.value.trim()).split(/\s+/).filter(Boolean),hits=words.length?[...new Set([...all,...books.sort((x,y)=>x.localeCompare(y))])].filter(t=>words.every(w=>Data.fold(t).includes(w))).slice(0,30):['',...all];
@@ -151,7 +161,8 @@ function topicBox(i){ // without a sentence: what to look at and write under. Wi
   fill();a.oninput=fill;a.autocomplete='off';
   f.append(a,row(button('Add',()=>{},'main'),button('Close',shut)));f.querySelector('button').type='submit';f.querySelector('button').onclick=null;
   f.onsubmit=e=>{e.preventDefault();if(a.value.trim())to(a.value.trim())};
-  panel(i?'Put it under':'Write under',list_,f);if(LOCAL)a.focus()}
+  const l=now&&bookLink(now);
+  panel(i?'Put it under':'Write under',...(l?[onDrive(l,'Open '+now,'Open this book on the Drive','open')]:[]),list_,f);if(LOCAL)a.focus()}
 function essayBox(ids){const was=Data.nameOf(Data.beside(X),ids),a=field(was,'Name of this group'),save=()=>{const t=a.value.trim(),m=Data.beside(X),over={};if(t!==was){for(const n of ids)if(m.get(Data.k('n',n)))Object.assign(over,besideIs(Data.k('n',n),''));Object.assign(over,besideIs(Data.k('n',ids[0]),t));act({},{},over)}};
   const done=()=>{keepPanel();shut()};a.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();done()}};
   panel('Essay',a,make('p','store',ids.map(n=>S.cards[n].t).join('\n')),row(button('Save name',done,'main'),button('Copy as essay',()=>{done();copy(Data.essay(S,X,ids),'Copied')})));panelKeep=save}
@@ -239,4 +250,6 @@ if(LOCAL)fetch('/setup').then(r=>r.json()).then(x=>{window.setup=x;$('speak').hi
 link();if(!matchMedia('(pointer:coarse)').matches)box.focus();
 
 // ---- the names of the books, from a list on the PC, so that "Under" can suggest them; they travel with the names and notes
-if(LOCAL)ask('/books').then(async r=>{let n=0;for(const t of r.ok?await r.json():[]){const b=t.trim();if(!b)continue;let h=2166136261;for(const c of b)h=Math.imul(h^c.charCodeAt(0),16777619);const id='l:'+(h>>>0).toString(36);if(!X.cards[id]){X.cards[id]={t:b,c:0,u:'0',h:[]};n++}}if(n){keep();soon(0)}}).catch(()=>{});
+if(LOCAL)ask('/books').then(async r=>{let n=0;for(const t of r.ok?await r.json():[]){const b=t.trim();if(!b)continue;const id='l:'+hash(b);if(!X.cards[id]){X.cards[id]={t:b,c:0,u:'0',h:[]};n++}}if(n){keep();soon(0)}}).catch(()=>{});
+if(LOCAL)ask('/quotes').then(async r=>{let n=0;for(const[b,l]of Object.entries(r.ok?await r.json():{}))l.forEach((x,i)=>{const id='q:'+hash(b.trim())+'-'+i,t=JSON.stringify(x),o=X.cards[id];if(!o||o.t!==t){X.cards[id]={t,c:0,u:stamp(),h:o?[...o.h,o.u]:[]};n++}});if(n){keep();draw();soon(0)}}).catch(()=>{});
+if(LOCAL)ask('/booklinks').then(async r=>{let n=0;for(const[b,url]of Object.entries(r.ok?await r.json():{})){const id='u:'+hash(b.trim()),o=X.cards[id];if(!o||o.t!==url){X.cards[id]={t:url,c:0,u:stamp(),h:o?[...o.h,o.u]:[]};n++}}if(n){keep();draw();soon(0)}}).catch(()=>{});
